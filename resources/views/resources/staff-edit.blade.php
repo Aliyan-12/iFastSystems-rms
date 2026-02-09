@@ -1,0 +1,328 @@
+@extends('layout.layout')
+
+@php
+    $title    = 'Edit Staff Member';
+    $subTitle = 'Update staff member information';
+@endphp
+
+@section('content')
+<div class="card h-100 p-0 radius-12">
+    <div class="card-header p-24">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h5 class="mb-0">Edit Staff Member</h5>
+                <p class="text-muted mb-0">Update information for {{ $staff->name }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ route('staff.show', $staff) }}" class="btn btn-outline-info">
+                    <iconify-icon icon="lucide:eye" class="me-2"></iconify-icon>
+                    View
+                </a>
+                <a href="{{ route('staff.index') }}" class="btn btn-outline-secondary">
+                    <iconify-icon icon="lucide:arrow-left" class="me-2"></iconify-icon>
+                    Back to Staff List
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-24">
+        @if($errors->any())
+            <div class="alert alert-danger radius-8">
+                <ul class="mb-0">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('staff.update', $staff) }}" enctype="multipart/form-data" autocomplete="off">
+            @csrf
+            @method('PUT')
+
+            <div class="row">
+                {{-- Basic Information --}}
+                <div class="col-12 mb-4">
+                    <h6 class="mb-3">👤 Basic Information</h6>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" value="{{ old('name', $staff->name) }}" 
+                           class="form-control radius-8 @error('name') is-invalid @enderror" 
+                           placeholder="Enter full name" required>
+                    @error('name') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                    <input type="email" name="email" value="{{ old('email', $staff->email) }}" 
+                           class="form-control radius-8 @error('email') is-invalid @enderror" 
+                           placeholder="Enter email address" required>
+                    @error('email') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+<div class="col-md-4 mb-3">
+                    <label class="form-label">Per Hour Rate ({{ \App\Helpers\CurrencyHelper::symbol() }})</label>
+                    <input type="number" name="per_hour_rate" value="{{ old('per_hour_rate', $staff->per_hour_rate) }}" 
+                           class="form-control radius-8 @error('per_hour_rate') is-invalid @enderror" 
+                           placeholder="Enter Per hour Rate" >
+                    @error('per_hour_rate') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+                {{-- Location Information --}}
+                <div class="col-12 mb-4 mt-4">
+                    <h6 class="mb-3">📍 Location Information</h6>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Country</label>
+                    <select name="country_id" id="country_id" 
+                        class="form-select radius-8 @error('country_id') is-invalid @enderror">
+                        <option value="">Loading countries...</option>
+                    </select>
+                    @error('country_id') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">City</label>
+                    <select name="city_id" id="city_id" 
+                        class="form-select radius-8 @error('city_id') is-invalid @enderror">
+                        <option value="">Select City</option>
+                        @if(old('city_id', $currentCityId))
+                            @php
+                                $selectedCity = \App\Models\City::find(old('city_id', $currentCityId));
+                            @endphp
+                            @if($selectedCity)
+                                <option value="{{ $selectedCity->id }}" selected>{{ $selectedCity->name }}</option>
+                            @endif
+                        @endif
+                    </select>
+                    @error('city_id') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Role <span class="text-danger">*</span></label>
+                    <select name="role" class="form-select radius-8 @error('role') is-invalid @enderror" required disabled>
+                        @foreach($roles as $role)
+                            <option value="{{ $role }}" {{ old('role', $staff->roles->pluck('name')->implode(', ')) == $role ? 'selected' : '' }}>
+                                {{ $role }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('role') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                <div class="col-12 mb-3">
+                    <label class="form-label">Address</label>
+                    <textarea name="address" rows="3" 
+                              class="form-control radius-8 @error('address') is-invalid @enderror" 
+                              placeholder="Enter full address">{{ old('address', $staff->address) }}</textarea>
+                    @error('address') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                {{-- Profile Image --}}
+                <div class="col-12 mb-4 mt-4">
+                    <h6 class="mb-3">🖼️ Profile Image</h6>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Profile Image</label>
+                    <input type="file" name="profile_image" accept="image/*" 
+                           class="form-control radius-8 @error('profile_image') is-invalid @enderror"
+                           onchange="previewImage(this, 'profile_preview')">
+                    <small class="form-text text-muted">Accepted formats: JPEG, PNG, JPG, GIF. Max size: 2MB</small>
+                    @error('profile_image') 
+                        <div class="invalid-feedback">{{ $message }}</div> 
+                    @enderror
+                </div>
+
+                <div class="col-md-6 mb-3 d-flex align-items-end">
+                    <div class="text-center">
+                       
+                                             <div class="col-md-8 mb-20 d-flex align-items-center gap-16">
+                            @if($staff->profile_image)
+                       <img id="profile_preview" src="{{asset('storage/' . $staff->profile_image) }}" 
+                             alt="Profile Preview" class="rounded-circle" 
+                             style="height: 80px; width: 80px; object-fit: cover; border: 2px solid #e9ecef;">       @else
+                                  <div  class="rounded-circle me-6" style="width:28px;height:28px;object-fit:cover;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:700; font-size:10px">
+                                    {{ $staff->initials }}
+                                </div>
+                            @endif 
+                       
+                            </div>
+                       
+                       
+                        
+                        <p class="text-muted mt-2 mb-0">Current Profile Image</p>
+                    </div>
+                </div>
+
+                {{-- Status --}}
+                <div class="col-12 mb-4 mt-4">
+                    <h6 class="mb-3">⚙️ Status</h6>
+                </div>
+
+                <div class="col-12 mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_active" value="1" 
+                               id="is_active" {{ old('is_active', $staff->is_active) ? 'checked' : '' }}>
+                        <label class="form-check-label" for="is_active">
+                            Set as active staff member
+                        </label>
+                        <small class="form-text text-muted">
+                            Active staff members can log in and access the system.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-end gap-3 mt-4">
+                <a href="{{ route('staff.index') }}" class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <iconify-icon icon="lucide:save" class="me-2"></iconify-icon>
+                    Update Staff Member
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+function previewImage(input, previewId) {
+    const preview = document.getElementById(previewId);
+    const file = input.files[0];
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    } else {
+        preview.src = "{{ $staff->profile_image_url }}";
+    }
+}
+
+// Dynamic country and city loading
+document.addEventListener('DOMContentLoaded', function() {
+    const countrySelect = document.getElementById('country_id');
+    const citySelect = document.getElementById('city_id');
+    const currentCountryId = {{ $currentCountryId ?? 'null' }};
+    const currentCityId = {{ $currentCityId ?? 'null' }};
+    const oldCountryId = {{ old('country_id', $currentCountryId) ?: 'null' }};
+    const APP_URL = @json(config('app.url'));
+
+    // Load countries on page load
+    if (countrySelect) {
+        countrySelect.disabled = true;
+        countrySelect.innerHTML = '<option value="">Loading countries...</option>';
+        
+        fetch(`${APP_URL}/dashboard/location-management/api/countries`)
+            .then(response => response.json())
+            .then(data => {
+                countrySelect.innerHTML = '<option value="">Select Country</option>';
+                
+                if (data.success && data.countries.length > 0) {
+                    data.countries.forEach(country => {
+                        const option = document.createElement('option');
+                        option.value = country.id;
+                        option.textContent = country.name;
+                        
+                        // Select current or old value if exists
+                        if (oldCountryId && country.id == oldCountryId) {
+                            option.selected = true;
+                        }
+                        
+                        countrySelect.appendChild(option);
+                    });
+                } else {
+                    countrySelect.innerHTML = '<option value="">No countries available</option>';
+                }
+                
+                countrySelect.disabled = false;
+                
+                // If country is selected, load its cities
+                const selectedCountryId = oldCountryId || currentCountryId;
+                if (selectedCountryId) {
+                    loadCitiesForCountry(selectedCountryId);
+                }
+            })
+            .catch(error => {
+                console.error('Error loading countries:', error);
+                countrySelect.innerHTML = '<option value="">Error loading countries</option>';
+                countrySelect.disabled = false;
+            });
+    }
+
+    // Function to load cities for a country
+    function loadCitiesForCountry(countryId) {
+        if (!countryId) {
+            citySelect.innerHTML = '<option value="">Select City</option>';
+            citySelect.disabled = true;
+            return;
+        }
+        
+        // Show loading state
+        citySelect.disabled = true;
+        citySelect.innerHTML = '<option value="">Loading cities...</option>';
+        
+        // Fetch cities for selected country
+        fetch(`${APP_URL}/dashboard/location-management/api/cities/country/${countryId}`)
+            .then(response => response.json())
+            .then(data => {
+                citySelect.innerHTML = '<option value="">Select City</option>';
+                
+                if (data.success && data.cities.length > 0) {
+                    data.cities.forEach(city => {
+                        const option = document.createElement('option');
+                        option.value = city.id;
+                        option.textContent = city.name;
+                        
+                        // Select current city if it matches
+                        if (currentCityId && city.id == currentCityId) {
+                            option.selected = true;
+                        }
+                        
+                        citySelect.appendChild(option);
+                    });
+                } else {
+                    citySelect.innerHTML = '<option value="">No cities available</option>';
+                }
+                
+                citySelect.disabled = false;
+            })
+            .catch(error => {
+                console.error('Error loading cities:', error);
+                citySelect.innerHTML = '<option value="">Error loading cities</option>';
+                citySelect.disabled = false;
+            });
+    }
+
+    // Country dropdown change handler
+    if (countrySelect) {
+        countrySelect.addEventListener('change', function() {
+            const countryId = this.value;
+            loadCitiesForCountry(countryId);
+        });
+    }
+});
+</script>
+@endpush
